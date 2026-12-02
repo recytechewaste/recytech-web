@@ -20,7 +20,9 @@ const PartnerOrgManager = lazy(() => import('./pages/PartnerOrgManager'));
 const PointHistory = lazy(() => import('./pages/PointHistory'));
 const BinNetwork = lazy(() => import('./pages/BinNetwork'));
 const BinCollectionRequests = lazy(() => import('./pages/BinCollectionRequests'));
-const SmartScheduling = lazy(() => import('./pages/SmartScheduling'));
+// Preserved legacy page; replaced in active navigation by SmartOperations
+// const SmartScheduling = lazy(() => import('./pages/SmartScheduling'));
+const SmartOperations = lazy(() => import('./pages/SmartOperations'));
 const SensorReports = lazy(() => import('./pages/SensorReports'));
 const AuditLogs = lazy(() => import('./pages/AuditLogs'));
 const Unauthorized = lazy(() => import('./pages/Unauthorized'));
@@ -135,14 +137,15 @@ function App() {
               </ProtectedRoute>
             } 
           />
-          <Route 
-            path="/scheduling" 
+          <Route
+            path="/smart-operations"
             element={
               <ProtectedRoute allowedRoles={['Staff', 'Super Admin']}>
-                <SmartScheduling />
+                <SmartOperations />
               </ProtectedRoute>
-            } 
+            }
           />
+          <Route path="/scheduling" element={<Navigate to="/smart-operations" replace />} />
           <Route 
             path="/sensor-issues" 
             element={

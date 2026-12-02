@@ -8,7 +8,7 @@ import RequestFilterBar from '../features/requests/RequestFilterBar';
 import Pagination from '../components/Pagination';
 import ErrorState from '../components/ErrorState';
 import api from '../api/client';
-import { CheckCircle, CalendarClock, ScanLine } from 'lucide-react';
+import { CheckCircle, Zap, ScanLine } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import styles from '../styles/BinCollectionRequests.module.css';
 
@@ -61,7 +61,7 @@ const BinCollectionRequests = () => {
           actions={
             <button
               type="button"
-              onClick={() => navigate('/scheduling')}
+              onClick={() => navigate('/smart-operations')}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -80,8 +80,8 @@ const BinCollectionRequests = () => {
               onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#0d9488'; }}
               onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#0f766e'; }}
             >
-              <CalendarClock size={16} />
-              <span>Prescriptive Scheduling & Dispatch</span>
+              <Zap size={16} />
+              <span>Smart Operations</span>
             </button>
           }
         />

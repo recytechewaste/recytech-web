@@ -111,6 +111,22 @@ const recyclingCenterSchema = new mongoose.Schema({
     fullDistanceMm: {
         type: Number,
         default: null
+    },
+
+    // Smart Operations planning flag (set via one-click Bin Network Optimization)
+    planningStatus: {
+        type: String,
+        enum: [null, 'Needs Additional Bin', 'Review for Relocation'],
+        default: null
+    },
+    planningNote: {
+        type: String,
+        trim: true,
+        default: null
+    },
+    planningUpdatedAt: {
+        type: Date,
+        default: null
     }
 }, {
     timestamps: true
