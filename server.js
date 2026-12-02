@@ -121,7 +121,9 @@ app.use('/api/requests', require('./recytechbackend/routes/requestRoutes'));
 app.use('/api/bin-locations', require('./recytechbackend/routes/recyclingCenterRoutes'));
 app.use('/api/bin-dropoffs', require('./recytechbackend/routes/binDropoffRoutes'));
 app.use('/api/analytics', require('./recytechbackend/routes/analyticsRoutes'));
-app.use('/api/scheduling', require('./recytechbackend/routes/schedulingRoutes'));
+// Replaced by Smart Operations (legacy scheduling files preserved intact)
+// app.use('/api/scheduling', require('./recytechbackend/routes/schedulingRoutes'));
+app.use('/api/smart-operations', require('./recytechbackend/routes/smartOperationsRoutes'));
 app.use('/api/sensor-reports', require('./recytechbackend/routes/sensorReportRoutes'));
 app.use('/api/sensor-incidents', require('./recytechbackend/routes/sensorReportRoutes'));
 app.use('/api/iot', require('./recytechbackend/routes/iotRoutes'));

@@ -26,6 +26,26 @@ const BinListItem = ({ bin, isSelected, onSelect, onEdit, onDelete, canManage = 
                 </span>
             </div>
 
+            {bin.planningStatus && (
+                <div style={{ marginTop: '6px', marginBottom: '2px' }}>
+                    <span
+                        title={bin.planningNote || bin.planningStatus}
+                        style={{
+                            display: 'inline-block',
+                            fontSize: '10.5px',
+                            fontWeight: 700,
+                            padding: '2px 8px',
+                            borderRadius: '999px',
+                            background: bin.planningStatus === 'Needs Additional Bin' ? '#fff7ed' : '#fffbeb',
+                            color: bin.planningStatus === 'Needs Additional Bin' ? '#c2410c' : '#b45309',
+                            border: `1px solid ${bin.planningStatus === 'Needs Additional Bin' ? '#fed7aa' : '#fde68a'}`
+                        }}
+                    >
+                        {bin.planningStatus}
+                    </span>
+                </div>
+            )}
+
             <div className={styles.listItemFooter}>
                 {lguName ? (
                     <span className={styles.lguBadge} title={`Assigned LGU: ${lguName}`}>

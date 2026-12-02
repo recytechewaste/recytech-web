@@ -36,6 +36,28 @@ const BinDetailsPanel = ({ bin, onEdit, onDelete }) => {
                         <span className={`${styles.badge} ${statusInfo.className}`}>{statusInfo.label}</span>
                     </p>
                 </div>
+                {bin.planningStatus && (
+                    <div className={styles.detailGroup}>
+                        <p className={styles.detailLabel}>Smart Operations Flag</p>
+                        <p className={styles.detailValue}>
+                            <span style={{
+                                display: 'inline-block',
+                                fontSize: '11.5px',
+                                fontWeight: 700,
+                                padding: '3px 10px',
+                                borderRadius: '999px',
+                                background: bin.planningStatus === 'Needs Additional Bin' ? '#fff7ed' : '#fffbeb',
+                                color: bin.planningStatus === 'Needs Additional Bin' ? '#c2410c' : '#b45309',
+                                border: `1px solid ${bin.planningStatus === 'Needs Additional Bin' ? '#fed7aa' : '#fde68a'}`
+                            }}>
+                                {bin.planningStatus}
+                            </span>
+                        </p>
+                        {bin.planningNote && (
+                            <p style={{ fontSize: '12px', color: '#64748b', margin: '4px 0 0 0' }}>{bin.planningNote}</p>
+                        )}
+                    </div>
+                )}
                 <div className={styles.detailGroup}>
                     <p className={styles.detailLabel}>Fill Level</p>
                     <div className={styles.progressWrapper}>
