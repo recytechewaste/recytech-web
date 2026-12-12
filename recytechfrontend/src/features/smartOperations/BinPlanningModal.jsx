@@ -8,6 +8,8 @@ import usePartnerOrgs from '../partnerOrgs/usePartnerOrgs';
 import binStyles from '../../styles/BinNetwork.module.css';
 import sharedStyles from '../../styles/Layout.module.css';
 
+const DEFAULT_COORDS = [120.9842, 14.5995]; // [lng, lat] Manila fallback when a bin has no saved pin
+
 /** Distance in meters between two [lng, lat] points. */
 const distanceMeters = (a, b) => {
     if (!a || !b) return null;
@@ -321,11 +323,15 @@ const BinPlanningModal = ({ target, onClose, onDone }) => {
                                     {resolving ? <span className={binStyles.mapAddress}>&nbsp;— Resolving address...</span> : null}
                                 </span>
                                 <span>
-                                    {distance !== null ? `${formatDistance(distance)} from ${isAdd ? 'the busy bin' : 'current location'}` : ''}
+                                    {distance !== null
+                                        ? `${formatDistance(distance)} from ${isAdd ? 'the busy bin' : 'current location'}`
+                                        : !coords
+                                        ? 'No saved pin — click map to set location'
+                                        : ''}
                                 </span>
                             </div>
                             <div className={binStyles.mapPickerMap}>
-                                {coords && <LocationPickerMap position={coords} onSelect={handlePick} />}
+                                <LocationPickerMap position={coords || DEFAULT_COORDS} onSelect={handlePick} />
                             </div>
                         </div>
                     </div>
