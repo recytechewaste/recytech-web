@@ -45,7 +45,9 @@ const RecommendationCard = ({
     applyLabel = 'Apply',
     busyId,
     onApply,
-    onDismissClick
+    onDismissClick,
+    secondaryLabel,
+    onSecondary
 }) => {
     const [showEvidence, setShowEvidence] = useState(false);
     const isBusy = busyId === item._id;
@@ -86,6 +88,16 @@ const RecommendationCard = ({
                         <X size={13} />
                         <span>Dismiss</span>
                     </button>
+                    {onSecondary && (
+                        <button
+                            type="button"
+                            className={styles.secondaryBtn}
+                            onClick={() => onSecondary(item)}
+                            disabled={isBusy}
+                        >
+                            <span>{secondaryLabel}</span>
+                        </button>
+                    )}
                     <button
                         type="button"
                         className={styles.primaryBtn}

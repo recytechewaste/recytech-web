@@ -6,6 +6,12 @@ const {
     dismissActionItem,
     clearBinPlanningStatus
 } = require('../services/smartOperationsService');
+const {
+    getBinPlanningContext,
+    relocateBin,
+    addCompanionBin,
+    revertRelocation
+} = require('../services/binPlanningService');
 const { asyncHandler } = require('../utils/asyncHandler');
 
 const getOverview = asyncHandler(async (req, res) => {
@@ -65,11 +71,30 @@ const clearBinPlanning = asyncHandler(async (req, res) => {
     }
 });
 
+const withStatus = (fn) => asyncHandler(async (req, res) => {
+    try {
+        const result = await fn(req);
+        res.json(result);
+    } catch (err) {
+        if (err.statusCode) res.status(err.statusCode);
+        throw err;
+    }
+});
+
+const binPlanningContext = withStatus((req) => getBinPlanningContext(req.params.binId));
+const relocate = withStatus((req) => relocateBin(req.params.binId, req.body, req));
+const addCompanion = withStatus((req) => addCompanionBin(req.params.binId, req.body, req));
+const undoRelocation = withStatus((req) => revertRelocation(req.params.id, req));
+
 module.exports = {
     getOverview,
     dispatchPickups,
     applyItem,
     revertItem,
     dismissItem,
-    clearBinPlanning
+    clearBinPlanning,
+    binPlanningContext,
+    relocate,
+    addCompanion,
+    undoRelocation
 };

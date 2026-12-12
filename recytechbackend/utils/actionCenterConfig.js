@@ -33,5 +33,13 @@ module.exports = {
         LOW_REQUEST_MAX: 0,           // 0 collection requests in 30 days
         LOW_DROPOFF_MAX: 2,           // AND <= 2 drop-offs in 30 days
         DISMISS_COOLDOWN_DAYS: 14
+    },
+
+    // Completing Bin Network recommendations inside Smart Operations
+    BIN_PLANNING: {
+        MIN_MOVE_METERS: 10,          // new pin must be at least this far from the original
+        NEARBY_WARN_METERS: 1000,     // UI warns if a "nearby" companion bin is farther than this
+        NEARBY_MAX_METERS: 3000,      // server rejects companion bins farther than this
+        RECENT_RELOCATION_DAYS: 30    // how long a relocation stays listed as "undo-able"
     }
 };

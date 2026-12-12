@@ -79,6 +79,13 @@ async function upsertOpenActionItem(itemData, cooldownDays = 14) {
         if (existing.status === 'applied') {
             return existing;
         }
+        // A bin recommendation that staff just undid should not instantly reappear
+        if (existing.status === 'reverted' && String(existing.actionType || '').startsWith('BIN_') && existing.revertedAt) {
+            const revertedDays = (Date.now() - new Date(existing.revertedAt).getTime()) / DAY_MS;
+            if (revertedDays < cooldownDays) {
+                return null;
+            }
+        }
         if (existing.status === 'dismissed' && existing.resolvedAt) {
             const ageDays = (Date.now() - new Date(existing.resolvedAt).getTime()) / DAY_MS;
             if (ageDays < cooldownDays) {
@@ -459,7 +466,7 @@ async function evaluateBinNetwork() {
                 severity: binRequests >= cfg.HIGH_REQUEST_ABS_MIN + 2 ? 'High' : 'Medium',
                 title: `Add another bin near ${bin.name}`,
                 finding: `${bin.name} requested ${binRequests} collections in the last ${cfg.LOOKBACK_DAYS} days (network average: ${networkAvgRequests}) with ${dropInfo.count} recorded drop-offs.`,
-                recommendedAction: `Flag "${bin.name}" as "Needs Additional Bin" on the Bin Network page so staff can deploy a companion bin nearby.`,
+                recommendedAction: `Place a companion bin near "${bin.name}" by picking a spot on the map (or just flag it as "Needs Additional Bin" for later).`,
                 evidence: {
                     binName: bin.name,
                     address: bin.address,
@@ -491,7 +498,7 @@ async function evaluateBinNetwork() {
                 severity: 'Low',
                 title: `Review ${bin.name} for relocation`,
                 finding: `${bin.name} had ${binRequests} collection requests and only ${dropInfo.count} drop-offs in the last ${cfg.LOOKBACK_DAYS} days despite being active for ${binAgeDays} days.`,
-                recommendedAction: `Flag "${bin.name}" as "Review for Relocation" on the Bin Network page to consider moving it to a busier area.`,
+                recommendedAction: `Move "${bin.name}" to a busier spot by picking a new location on the map (or just flag it as "Review for Relocation" for later).`,
                 evidence: {
                     binName: bin.name,
                     address: bin.address,
@@ -536,12 +543,20 @@ async function getSmartOperationsOverview() {
     startOfMonth.setDate(1);
     startOfMonth.setHours(0, 0, 0, 0);
 
-    const [openItems, activeBoosts, flaggedBins, history, resolvedThisMonth] = await Promise.all([
+    const relocationSince = new Date(Date.now() - CONFIG.BIN_PLANNING.RECENT_RELOCATION_DAYS * DAY_MS);
+
+    const [openItems, activeBoosts, flaggedBins, history, resolvedThisMonth, recentRelocations] = await Promise.all([
         ActionItem.find({ status: 'open' }).sort({ createdAt: -1 }).lean(),
         ActionItem.find({ actionType: 'REWARD_BOOST', status: 'applied' }).sort({ resolvedAt: -1 }).lean(),
         RecyclingCenter.find({ planningStatus: { $ne: null } }).select('name address planningStatus planningNote planningUpdatedAt').lean(),
         ActionItem.find({ status: { $in: ['applied', 'dismissed', 'reverted'] } }).sort({ updatedAt: -1 }).limit(25).lean(),
-        ActionItem.countDocuments({ status: { $in: ['applied', 'reverted'] }, resolvedAt: { $gte: startOfMonth } })
+        ActionItem.countDocuments({ status: { $in: ['applied', 'reverted'] }, resolvedAt: { $gte: startOfMonth } }),
+        ActionItem.find({
+            actionType: 'BIN_RELOCATE',
+            status: 'applied',
+            resolvedAt: { $gte: relocationSince },
+            'payload.previousLocation.address': { $exists: true }
+        }).sort({ resolvedAt: -1 }).limit(5).lean()
     ]);
 
     const rewardItems = openItems.filter(i => i.category === 'REWARD_OPTIMIZATION');
@@ -566,6 +581,7 @@ async function getSmartOperationsOverview() {
         activeBoosts,
         binNetworkItems,
         flaggedBins,
+        recentRelocations,
         history,
         generatedAt: new Date().toISOString()
     };

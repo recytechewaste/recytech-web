@@ -9,10 +9,13 @@ import {
     RotateCcw,
     AlertTriangle,
     History,
-    X
+    X,
+    MapPin,
+    PlusCircle
 } from 'lucide-react';
 import api from '../api/client';
 import Sidebar from '../components/Sidebar';
+import Modal from '../components/Modal';
 import PageHeader from '../components/PageHeader';
 import InfoTooltip from '../components/InfoTooltip';
 import ErrorState from '../components/ErrorState';
@@ -21,6 +24,8 @@ import UrgentPickupsPanel from '../features/smartOperations/UrgentPickupsPanel';
 import RecommendationCard from '../features/smartOperations/RecommendationCard';
 import DismissModal from '../features/smartOperations/DismissModal';
 import SmartOperationsHistory from '../features/smartOperations/SmartOperationsHistory';
+import BinPlanningModal from '../features/smartOperations/BinPlanningModal';
+import sharedStyles from '../styles/Layout.module.css';
 import styles from '../styles/SmartOperations.module.css';
 
 const SmartOperations = () => {
@@ -35,6 +40,9 @@ const SmartOperations = () => {
     const [busyItemId, setBusyItemId] = useState(null);
     const [dismissTarget, setDismissTarget] = useState(null);
     const [dismissSubmitting, setDismissSubmitting] = useState(false);
+    const [planningTarget, setPlanningTarget] = useState(null); // { binId, binName, mode }
+    const [undoTarget, setUndoTarget] = useState(null);
+    const [undoing, setUndoing] = useState(false);
 
     const fetchOverview = useCallback(async (isManualRefresh = false) => {
         if (isManualRefresh) setRefreshing(true);
@@ -130,6 +138,28 @@ const SmartOperations = () => {
         }
     };
 
+    const handleBinPlanningDone = async (message) => {
+        showToast(message, 'success');
+        setPlanningTarget(null);
+        await fetchOverview(true);
+    };
+
+    const handleUndoRelocation = async () => {
+        if (!undoTarget) return;
+        setUndoing(true);
+        try {
+            const res = await api.post(`/smart-operations/items/${undoTarget._id}/undo-relocation`);
+            showToast(res.data?.message || 'Relocation undone.', 'success');
+            setUndoTarget(null);
+            await fetchOverview(true);
+        } catch (err) {
+            showToast(err.response?.data?.message || 'Failed to undo relocation.', 'error');
+            setUndoTarget(null);
+        } finally {
+            setUndoing(false);
+        }
+    };
+
     const summary = data?.summary || {};
     const urgentPickups = data?.urgentPickups || [];
     const fleetSummary = data?.fleetSummary || {};
@@ -137,6 +167,7 @@ const SmartOperations = () => {
     const activeBoosts = data?.activeBoosts || [];
     const binNetworkItems = data?.binNetworkItems || [];
     const flaggedBins = data?.flaggedBins || [];
+    const recentRelocations = data?.recentRelocations || [];
     const history = data?.history || [];
 
     return (
@@ -388,16 +419,25 @@ const SmartOperations = () => {
                                             </div>
                                         ) : (
                                             <div className={styles.recList}>
-                                                {binNetworkItems.map((item) => (
-                                                    <RecommendationCard
-                                                        key={item._id}
-                                                        item={item}
-                                                        applyLabel={item.actionType === 'BIN_ADD_NEARBY' ? 'Flag: Add Bin' : 'Flag: Relocate'}
-                                                        busyId={busyItemId}
-                                                        onApply={handleApplyItem}
-                                                        onDismissClick={setDismissTarget}
-                                                    />
-                                                ))}
+                                                {binNetworkItems.map((item) => {
+                                                        const isAdd = item.actionType === 'BIN_ADD_NEARBY';
+                                                        return (
+                                                            <RecommendationCard
+                                                                key={item._id}
+                                                                item={item}
+                                                                applyLabel={isAdd ? 'Add Bin Nearby' : 'Relocate Bin'}
+                                                                busyId={busyItemId}
+                                                                onApply={(it) => setPlanningTarget({
+                                                                    binId: it.payload?.binId,
+                                                                    binName: it.payload?.binName || it.targetEntity?.name,
+                                                                    mode: isAdd ? 'add' : 'relocate'
+                                                                })}
+                                                                secondaryLabel="Flag Only"
+                                                                onSecondary={handleApplyItem}
+                                                                onDismissClick={setDismissTarget}
+                                                            />
+                                                        );
+                                                    })}
                                             </div>
                                         )}
 
@@ -419,14 +459,56 @@ const SmartOperations = () => {
                                                                 </div>
                                                             )}
                                                         </div>
+                                                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                                                            <button
+                                                                type="button"
+                                                                className={styles.primaryBtn}
+                                                                onClick={() => setPlanningTarget({
+                                                                    binId: bin._id,
+                                                                    binName: bin.name,
+                                                                    mode: bin.planningStatus === 'Needs Additional Bin' ? 'add' : 'relocate'
+                                                                })}
+                                                                disabled={busyItemId === bin._id}
+                                                            >
+                                                                {bin.planningStatus === 'Needs Additional Bin' ? <PlusCircle size={13} /> : <MapPin size={13} />}
+                                                                <span>{bin.planningStatus === 'Needs Additional Bin' ? 'Add Bin Nearby' : 'Relocate Bin'}</span>
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                className={styles.dangerOutlineBtn}
+                                                                onClick={() => handleClearBinFlag(bin)}
+                                                                disabled={busyItemId === bin._id}
+                                                            >
+                                                                <X size={13} />
+                                                                <span>{busyItemId === bin._id ? 'Clearing...' : 'Clear Flag'}</span>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+
+                                        {recentRelocations.length > 0 && (
+                                            <div className={styles.subSection}>
+                                                <h4 className={styles.subSectionTitle}>Recent Relocations ({recentRelocations.length})</h4>
+                                                {recentRelocations.map((rel) => (
+                                                    <div key={rel._id} className={styles.activePillRow}>
+                                                        <div>
+                                                            <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>{rel.payload?.binName}</div>
+                                                            <div style={{ fontSize: '11.5px', color: '#64748b' }}>
+                                                                {rel.payload?.previousLocation?.address} → {rel.payload?.newLocation?.address}
+                                                            </div>
+                                                            <div style={{ fontSize: '11.5px', color: '#94a3b8' }}>
+                                                                {rel.resolvedAt ? new Date(rel.resolvedAt).toLocaleDateString() : ''} by {rel.resolvedBy?.name || 'Staff'}
+                                                            </div>
+                                                        </div>
                                                         <button
                                                             type="button"
-                                                            className={styles.dangerOutlineBtn}
-                                                            onClick={() => handleClearBinFlag(bin)}
-                                                            disabled={busyItemId === bin._id}
+                                                            className={styles.secondaryBtn}
+                                                            onClick={() => setUndoTarget(rel)}
                                                         >
-                                                            <X size={13} />
-                                                            <span>{busyItemId === bin._id ? 'Clearing...' : 'Clear Flag'}</span>
+                                                            <RotateCcw size={13} />
+                                                            <span>Undo</span>
                                                         </button>
                                                     </div>
                                                 ))}
@@ -450,6 +532,31 @@ const SmartOperations = () => {
                     onClose={() => setDismissTarget(null)}
                     onConfirm={handleConfirmDismiss}
                 />
+
+                {planningTarget && (
+                    <BinPlanningModal
+                        target={planningTarget}
+                        onClose={() => setPlanningTarget(null)}
+                        onDone={handleBinPlanningDone}
+                    />
+                )}
+
+                <Modal isOpen={!!undoTarget} onClose={() => !undoing && setUndoTarget(null)} title="Undo Relocation" maxWidth="460px">
+                    <p style={{ color: '#4b5563', marginBottom: '0.75rem' }}>
+                        Move <strong style={{ color: '#1f2937' }}>{undoTarget?.payload?.binName}</strong> back to its previous location?
+                    </p>
+                    <p style={{ color: '#6b7280', fontSize: '0.875rem', marginBottom: '1.5rem' }}>
+                        Restores: {undoTarget?.payload?.previousLocation?.address}. No data is deleted.
+                    </p>
+                    <div className={sharedStyles.modalFooter}>
+                        <button type="button" onClick={() => setUndoTarget(null)} className={sharedStyles.cancelBtn} disabled={undoing}>
+                            Cancel
+                        </button>
+                        <button type="button" onClick={handleUndoRelocation} className={sharedStyles.submitBtn} disabled={undoing}>
+                            {undoing ? 'Restoring...' : 'Undo Relocation'}
+                        </button>
+                    </div>
+                </Modal>
             </main>
         </div>
     );
