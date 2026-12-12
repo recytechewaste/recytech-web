@@ -7,7 +7,11 @@ const {
     applyItem,
     revertItem,
     dismissItem,
-    clearBinPlanning
+    clearBinPlanning,
+    binPlanningContext,
+    relocate,
+    addCompanion,
+    undoRelocation
 } = require('../controllers/smartOperationsController');
 
 // @desc    Run prescriptive checks and return Smart Operations overview
@@ -39,5 +43,21 @@ router.post('/items/:id/dismiss', protect, staffOnlyOrSuperAdmin, dismissItem);
 // @route   DELETE /api/smart-operations/bins/:binId/planning-status
 // @access  Staff or Super Admin
 router.delete('/bins/:binId/planning-status', protect, staffOnlyOrSuperAdmin, clearBinPlanning);
+
+// @desc    Info needed by the relocate / add-bin modal (open requests, suggestions, limits)
+// @route   GET /api/smart-operations/bins/:binId/planning-context
+router.get('/bins/:binId/planning-context', protect, staffOnlyOrSuperAdmin, binPlanningContext);
+
+// @desc    Relocate a bin to a new map location
+// @route   POST /api/smart-operations/bins/:binId/relocate
+router.post('/bins/:binId/relocate', protect, staffOnlyOrSuperAdmin, relocate);
+
+// @desc    Create a companion bin near a high-demand bin
+// @route   POST /api/smart-operations/bins/:binId/add-companion
+router.post('/bins/:binId/add-companion', protect, staffOnlyOrSuperAdmin, addCompanion);
+
+// @desc    Undo a relocation made through Smart Operations
+// @route   POST /api/smart-operations/items/:id/undo-relocation
+router.post('/items/:id/undo-relocation', protect, staffOnlyOrSuperAdmin, undoRelocation);
 
 module.exports = router;

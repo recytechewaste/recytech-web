@@ -90,6 +90,12 @@ const actionItemSchema = new mongoose.Schema({
         trim: true,
         default: null
     },
+    // Human-readable result of an applied/reverted action (e.g. "Moved from A to B")
+    outcome: {
+        type: String,
+        trim: true,
+        default: null
+    },
     revertedBy: {
         type: actorSubSchema,
         default: null

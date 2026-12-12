@@ -73,7 +73,7 @@ const SmartOperationsHistory = ({ history = [] }) => {
                                             : new Date(item.updatedAt).toLocaleString()}
                                     </td>
                                     <td style={{ fontSize: '12px', color: '#475569', maxWidth: '240px' }}>
-                                        {item.dismissReason || (item.status === 'reverted' ? 'Reverted to baseline rate' : 'Applied to live system')}
+                                        {item.dismissReason || item.outcome || (item.status === 'reverted' ? 'Reverted to baseline rate' : 'Applied to live system')}
                                     </td>
                                 </tr>
                             ))}
