@@ -545,7 +545,7 @@ async function getSmartOperationsOverview() {
 
     const relocationSince = new Date(Date.now() - CONFIG.BIN_PLANNING.RECENT_RELOCATION_DAYS * DAY_MS);
 
-    const [openItems, activeBoosts, flaggedBins, history, resolvedThisMonth, recentRelocations] = await Promise.all([
+    const [openItems, activeBoosts, flaggedBins, history, resolvedThisMonth, recentRelocationsRaw] = await Promise.all([
         ActionItem.find({ status: 'open' }).sort({ createdAt: -1 }).lean(),
         ActionItem.find({ actionType: 'REWARD_BOOST', status: 'applied' }).sort({ resolvedAt: -1 }).lean(),
         RecyclingCenter.find({ planningStatus: { $ne: null } }).select('name address planningStatus planningNote planningUpdatedAt').lean(),
@@ -556,8 +556,19 @@ async function getSmartOperationsOverview() {
             status: 'applied',
             resolvedAt: { $gte: relocationSince },
             'payload.previousLocation.address': { $exists: true }
-        }).sort({ resolvedAt: -1 }).limit(5).lean()
+        }).sort({ resolvedAt: -1 }).limit(20).lean()
     ]);
+
+    // Only list undo-able relocations for bins that still exist (a bin deleted on the
+    // Bin Network page must not keep showing up here)
+    const relocationBinIds = [...new Set(recentRelocationsRaw.map(r => r.payload?.binId).filter(Boolean))];
+    const existingRelocationBins = relocationBinIds.length > 0
+        ? await RecyclingCenter.find({ _id: { $in: relocationBinIds } }).select('_id').lean()
+        : [];
+    const existingBinIdSet = new Set(existingRelocationBins.map(b => b._id.toString()));
+    const recentRelocations = recentRelocationsRaw
+        .filter(r => existingBinIdSet.has(String(r.payload?.binId)))
+        .slice(0, 5);
 
     const rewardItems = openItems.filter(i => i.category === 'REWARD_OPTIMIZATION');
     const binNetworkItems = openItems.filter(i => i.category === 'BIN_NETWORK');

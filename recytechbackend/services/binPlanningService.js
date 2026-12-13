@@ -528,11 +528,15 @@ async function revertRelocation(itemId, req) {
     if (item.status !== 'applied') throw httpError(400, `Cannot undo a relocation with status "${item.status}".`);
 
     const { binId, previousLocation, newLocation, previousPlanning } = item.payload || {};
-    if (!binId || !previousLocation || !Array.isArray(previousLocation.coordinates) || !previousLocation.address) {
+    if (!binId || !previousLocation || !previousLocation.address) {
         throw httpError(400, 'This record has no stored previous location, so it cannot be undone automatically.');
     }
 
-    const bin = await loadBin(binId);
+    const bin = await RecyclingCenter.findById(binId);
+    if (!bin) throw httpError(404, 'This bin no longer exists, so there is nothing to undo.');
+
+    // The bin may have had no saved map pin before the relocation; undo then removes the pin again.
+    const previousCoords = toLngLat(previousLocation.coordinates);
 
     const currentCoords = toLngLat(bin.location && bin.location.coordinates);
     const drift = newLocation && newLocation.coordinates ? distanceMeters(currentCoords, toLngLat(newLocation.coordinates)) : null;
@@ -551,13 +555,18 @@ async function revertRelocation(itemId, req) {
     let restored;
     try {
         const set = {
-            location: { type: 'Point', coordinates: toLngLat(previousLocation.coordinates) },
             address: previousLocation.address,
             planningStatus: (previousPlanning && previousPlanning.status) || null,
             planningNote: (previousPlanning && previousPlanning.note) || null,
             planningUpdatedAt: new Date()
         };
-        restored = await RecyclingCenter.findByIdAndUpdate(bin._id, { $set: set }, { new: true });
+        const update = { $set: set };
+        if (previousCoords) {
+            set.location = { type: 'Point', coordinates: previousCoords };
+        } else {
+            update.$unset = { location: '' };
+        }
+        restored = await RecyclingCenter.findByIdAndUpdate(bin._id, update, { new: true });
     } catch (err) {
         await ActionItem.updateOne(
             { _id: item._id },
